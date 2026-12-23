@@ -81,6 +81,8 @@ public final class Simulator {
     public void setPowerSetpoint(double p) { powerSetpoint = clamp(p, 0.0, 1.0); }
 
     public void setPumpDemand(double v) { plant.setPumpDemand(v); }
+    /** Aux pumps (zz-core v1): minimal command interface, lamps only. */
+    public void setAuxPumpDemand(double v) { plant.setAuxPumpDemand(v); }
     public void setTurbineAdmission(double v) { plant.setTurbineAdmission(v); }
 
     /**
@@ -122,6 +124,8 @@ public final class Simulator {
     public double gridHz() { return plant.gridHz(); }
     public double gridLoadMw() { return plant.gridLoadMw(); }
     public double pressureMpa() { return plant.pressureMpa(); }
+    /** Aux-pump actual speed; display/lamps only, feeds no physics. */
+    public double auxPumpSpeedActual() { return plant.auxPumpSpeedActual(); }
 
     public SimConfig config() { return cfg; }
 

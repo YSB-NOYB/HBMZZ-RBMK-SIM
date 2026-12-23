@@ -29,12 +29,22 @@ package com.hbmzz.rbmk.sim;
  *       level control, NO boration. Pressure is open-loop and can only
  *       drift down. Do NOT tell anyone the primary circuit is under
  *       full chemical-volume control until this block is replaced.</li>
+ *   <li>Aux pumps (辅泵): MINIMAL CONTROL INTERFACE ONLY (zz-core v1).
+ *       setAuxPumpDemand/auxPumpSpeedActual give command + motor-inertia
+ *       feedback for start/stop and lamps in the control room. The actual
+ *       speed feeds NOTHING in the physics: steam output, loop volume and
+ *       pressure are unchanged by it. Feedwater/level stays the CVS
+ *       placeholder above. Do NOT tell anyone the loop is under feedwater
+ *       control - the aux pump is a lamp with inertia, not a thermal
+ *       contribution.</li>
  * </ul>
  */
 public final class PlantSystems {
 
     private double pumpSpeed = 1.0;        // commanded
     private double pumpSpeedActual = 1.0;  // with motor inertia
+    private double auxPumpSpeed = 1.0;        // commanded (aux pumps, zz-core v1)
+    private double auxPumpSpeedActual = 1.0;  // with motor inertia; feeds no physics
     private double admissionTrim = 0.0;    // governor integral trim, added to base
     private double admissionActual = 0.5;  // valve position with servo lag
     private double islandFreqHz = 50.0;    // true grid frequency, unclamped
@@ -54,6 +64,13 @@ public final class PlantSystems {
 
     /** Motor ramp: fraction of full speed change per second. */
     private static final double PUMP_RAMP = 0.1;
+
+    /**
+     * Aux-pump motor ramp: fraction of full speed change per second. Same
+     * shape as the main pumps; separate constant so a future re-tune of the
+     * main pumps does not silently re-shape the aux lamp inertia.
+     */
+    private static final double AUX_PUMP_RAMP = 0.1;
 
     /**
      * Island inertia constant: MW of imbalance needed to swing the grid by
@@ -88,6 +105,15 @@ public final class PlantSystems {
     private static final double OV_HZ = 52.5;
 
     public void setPumpDemand(double v) { pumpSpeed = clamp(v, 0.0, 1.0); }
+
+    /**
+     * Aux-pump speed demand, 0..1 (start/stop = 0/1, or any intermediate
+     * speed). MINIMAL INTERFACE (zz-core v1, decided 2026-12-23): command
+     * + inertia feedback only. The resulting speed feeds NO physics -
+     * steam, loop volume and pressure ignore it; feedwater/level stays the
+     * CVS placeholder. Control-room lamps and start/stop only.
+     */
+    public void setAuxPumpDemand(double v) { auxPumpSpeed = clamp(v, 0.0, 1.0); }
 
     /** External demand as a fraction of actual reactor power (coupled mode). */
     public void setLoadShare(double f) { loadShare = clamp(f, 0.0, 1.0); }
@@ -146,6 +172,9 @@ public final class PlantSystems {
 
         // pumps: inertia
         pumpSpeedActual += clamp(pumpSpeed - pumpSpeedActual, -PUMP_RAMP * dt, PUMP_RAMP * dt);
+        // aux pumps: inertia only. Feedback for lamps; feeds no physics.
+        auxPumpSpeedActual += clamp(auxPumpSpeed - auxPumpSpeedActual,
+                -AUX_PUMP_RAMP * dt, AUX_PUMP_RAMP * dt);
 
         // steam produced tracks reactor power once pumps move it
         double steamMw = reactorMw * clamp(pumpSpeedActual, 0.0, 1.0);
@@ -205,8 +234,9 @@ public final class PlantSystems {
         // ---- PLACEHOLDER: chemical volume / feedwater (化容) ----
         // Fixed leak drains loop volume into pressure. No make-up flow, no
         // letdown, no volume-control tank, no boration. Pressure is open-loop
-        // and only drifts down. Replace this block for real primary-circuit
-        // volume control.
+        // and only drifts down. The aux pump speed does NOT enter this block
+        // (zz-core v1 keeps feedwater a lamp); replace this block for real
+        // primary-circuit volume control.
         double leak = 0.02; // %/min-ish
         loopVolumeM3 -= leak * dt * 0.1;
         pressureMpa = 7.0 * (loopVolumeM3 / 600.0);
@@ -222,6 +252,8 @@ public final class PlantSystems {
     private double lastAdmission;
 
     public double pumpSpeedActual() { return pumpSpeedActual; }
+    /** Aux-pump actual speed (motor inertia applied); display/lamps only. */
+    public double auxPumpSpeedActual() { return auxPumpSpeedActual; }
     public double turbineMw() { return lastTurbineMw; }
     public double steamMw() { return lastSteamMw; }
     public double turbineAdmission() { return lastAdmission; }
