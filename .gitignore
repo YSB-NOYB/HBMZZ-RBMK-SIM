@@ -1,0 +1,7 @@
+# 构建产物
+out/
+sources.txt
+
+# 系统
+.DS_Store
+Thumbs.db
