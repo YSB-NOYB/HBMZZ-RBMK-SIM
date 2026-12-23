@@ -12,8 +12,9 @@ SCENARIO="${1:-steady}"
 # Ignore a broken ambient JAVA_HOME (this box has one pointing at nothing,
 # and it may simply be unset under `set -u`); use the pinned toolchain
 # unless the caller really means otherwise.
-if [ ! -x "${JAVA_HOME:-}/bin/javac" ]; then
-  JAVA_HOME="D:/DSH/toolchain/jdk8/jdk8u512-b09"
+FIXED_JDK8="D:/DSH/toolchain/jdk8/jdk8u512-b09"
+if [ ! -x "${JAVA_HOME:-}/bin/javac" ] && [ -x "$FIXED_JDK8/bin/javac" ]; then
+  JAVA_HOME="$FIXED_JDK8"
 fi
 # Portable fallback (e.g. Faggy's Debian box): any javac on PATH is fine.
 # The kernel targets JDK 8 but compiles cleanly on newer JDKs too.
