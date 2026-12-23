@@ -2,20 +2,33 @@
 
 ## 版本信息
 - 版本：rbmk-sim 1.0.3（已入 git；zip 到手包以 SHA-256 为准）
-- 打包时间：2026-12-23 (20:14 +08:00)
-- **SHA-256：`7fd1493d99eecf369187c24657a86149b37da6795ad497b4f8c68580907d32c2`**
-  （重打版：run.sh 含 `${JAVA_HOME:-}` 回落修复；1.0.3 首包哈希 `d0aa2902…` 作废，勿混用）
+- 打包时间：2026-12-23 (20:35 +08:00)
+- **包内源码清单 SHA-256：`aca106dd13a71e1cb5fcf7a3105b76a2c30f592ec9f3c9f9b68785b4faa57fad`**
+  （清单 = 除本说明外 11 个文件的路径+内容哈希链，校验命令见下；
+  zip 整包哈希在群消息里随包发布。第三版重打：run.sh 回落链二次修复——
+  固定 toolchain 目录不存在时不设假 JAVA_HOME，直接放行 PATH javac；
+  前两版 `d0aa2902…`、`7fd1493d…` 作废，勿混用）
 - 内容：纯源码，9 个 java + stubs/BlockPos + README.md + run.sh + 本说明
 - 1.0.3 变更：新增 `runaway` 场景（唯一真正踩到 `>0.3` 门的场景），
   README 补窗口表与反向对照，`scramvoid` 的验收描述订正（见下）。
 
 ## 先做完整性校验，过了再跑
-1. sha256sum rbmk-sim-1.0.3.zip —— 与群消息里贴的哈希一致才算到手包完整
-2. 解压后核对：src/com/hbmzz/rbmk 下 9 个 .java、stubs、README.md、run.sh、ACCEPTANCE.md
+1. sha256sum rbmk-sim-1.0.3.zip —— 与群消息里贴的整包哈希一致才算到手包完整
+2. 解压后核对源码清单（与上面嵌在账本里的哈希对得上，防止账本被换包）：
+   ```bash
+   # 解压目录下执行；输出应为 aca106dd13a71e1cb5fcf7a3105b76a2c30f592ec9f3c9f9b68785b4faa57fad
+   { find src stubs README.md run.sh -type f | sort | while read -r f; do
+       sha256sum "$f" | cut -d' ' -f1
+     done; } | sha256sum | cut -d' ' -f1
+   ```
+   （清单 = 各文件 SHA-256 按路径排序后逐行拼接再取 SHA-256）
+3. 解压后核对：src/com/hbmzz/rbmk 下 9 个 .java、stubs、README.md、run.sh、ACCEPTANCE.md
 
 ## 运行
     bash run.sh steady | rodworth | pomber | scram | scramvoid | runaway
-JDK 8 语法；run.sh 忽略坏的 ambient JAVA_HOME，回落本机工具链或 PATH 上的 javac。
+JDK 8 语法；run.sh 忽略坏的 ambient JAVA_HOME：可信 JAVA_HOME → 本机固定 toolchain
+（仅在其真实存在时才采用，不设假路径）→ PATH 上的 javac。Debian 上没有 D: 盘
+固定目录时 JAVA_HOME 不被写脏，command -v javac 兜底接管。
 
 ## 量化验收判据（六场景全过才算通过）
 1. steady：60 s 内频率收敛钉在 50.00 Hz（±0.01），堆功率收敛 ~1601 MW，无持续振铃。
